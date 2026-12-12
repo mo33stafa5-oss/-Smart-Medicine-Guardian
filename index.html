@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حارس الدواء الذكي - لوحة المتابعة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f5;--card:#fff;--ink:#0f2a2e;--mute:#5d7579;--teal:#0e7c7b;--teal2:#0a5c5b;--coral:#ff6b5b;--ok:#17a673;--warn:#f0a500;--line:#d6e6e4}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1a1c;--card:#12272a;--ink:#e6f2f1;--mute:#93abae;--line:#21403f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Cairo,Tahoma,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:20px;margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal2);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:14px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:20px}
+.brand small{display:block;font-weight:400;font-size:13px;opacity:.8}
+.pill{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:99px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#aaa}
+.dot.on{background:#4ade80}.dot.off{background:var(--coral)}
+.conn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.conn input{width:150px;border-radius:10px;border:0;padding:8px 10px;font-size:16px;direction:ltr}
+.conn button{background:var(--coral);color:#fff;padding:8px 14px}
+</style>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="10" width="32" height="24" rx="6" fill="#fff"/><rect x="4" y="6" width="32" height="8" rx="4" fill="#ff6b5b"/><path d="M20 16v14M13 23h14" stroke="#0e7c7b" stroke-width="4" stroke-linecap="round"/></svg>
+      <div>حارس الدواء الذكي<small>Smart Medicine Guardian · Soft Stream</small></div>
+    </div>
+    <div class="conn">
+      <span class="pill"><span class="dot" id="dBroker"></span><span id="tBroker">جاري الاتصال…</span></span>
+      <span class="pill"><span class="dot" id="dDev"></span><span id="tDev">الجهاز: —</span></span>
+      <label class="pill">ID <input id="devId" aria-label="Device ID"></label>
+      <button id="btnConn">اتصال</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{background:var(--teal);color:#fff;padding:22px 0 30px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.now{background:rgba(255,255,255,.1);border-radius:22px;padding:22px}
+.badge{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:800;font-size:15px;background:#fff;color:var(--teal2)}
+.badge.ALERT{background:var(--coral);color:#fff;animation:pulse 1s infinite}
+.badge.TAKEN{background:#4ade80;color:#06301d}.badge.MISSED{background:#ffd166;color:#4a2b00}
+@keyframes pulse{50%{opacity:.55}}
+.big{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1.05;margin:14px 0 4px}
+.sub{opacity:.9;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.step{background:rgba(255,255,255,.12);border-radius:14px;padding:10px;text-align:center;font-size:14px}
+.step b{display:block;font-size:22px}
+.step.done{background:#4ade80;color:#06301d}
+.bar{height:10px;background:rgba(255,255,255,.2);border-radius:99px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .5s}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.ghost{background:#fff;color:var(--teal2)}
+.clock{display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:rgba(0,0,0,.14);border-radius:22px;padding:22px}
+.clock .t{font-size:clamp(40px,7vw,60px);font-weight:800;line-height:1;direction:ltr;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:rgba(255,255,255,.1);border-radius:14px;padding:10px}
+.kpi b{display:block;font-size:26px;line-height:1.2}
+.kpi span{font-size:13px;opacity:.85}
+</style>
+<section class="hero">
+  <div class="wrap">
+    <div class="now" aria-live="polite">
+      <span class="badge" id="badge">—</span>
+      <div class="big" id="nowTitle">في انتظار بيانات الجهاز</div>
+      <div class="sub" id="nowSub">شغّل المحاكاة على Wokwi أو الجهاز، واكتب نفس الـ Device ID.</div>
+      <div id="alertBox" hidden>
+        <div class="steps">
+          <div class="step" id="s1"><b>1</b>قراءة كارت الدواء</div>
+          <div class="step" id="s2"><b>2</b>فتح الخانة الصح</div>
+          <div class="step" id="s3"><b>3</b>تأكيد الجرعة</div>
+        </div>
+        <div class="bar"><i id="timeBar"></i></div>
+        <div class="row"><span id="leftTxt"></span><button class="ghost" data-cmd="silence">🔕 إسكات البازر</button></div>
+      </div>
+    </div>
+    <div class="clock">
+      <div><div class="t" id="clock">--:--:--</div><div id="date" class="sub"></div></div>
+      <div class="kpis">
+        <div class="kpi"><b id="kTaken">0</b><span>جرعات اتاخدت</span></div>
+        <div class="kpi"><b id="kMissed">0</b><span>جرعات فاتت</span></div>
+        <div class="kpi"><b id="kWrong">0</b><span>محاولات غلط</span></div>
+        <div class="kpi"><b id="kComp">100%</b><span>نسبة الالتزام</span></div>
+        <div class="kpi"><b id="kWeight">0 g</b><span>وزن الكوب</span></div>
+        <div class="kpi"><b id="kRssi">—</b><span>قوة الواي فاي</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+main.wrap{display:grid;gap:18px;padding-block:22px}
+.drawers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.drawers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dr{border:2px solid var(--line);border-radius:18px;padding:14px;background:var(--card);position:relative}
+.dr.active{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,107,91,.18)}
+.dr .num{position:absolute;top:10px;left:12px;font-weight:800;color:var(--mute)}
+.lid{height:54px;border-radius:12px;background:var(--teal);margin-bottom:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;transition:transform .4s;transform-origin:top}
+.dr.open .lid{background:var(--warn);transform:perspective(200px) rotateX(35deg)}
+.dr h3{margin:0;font-size:18px}
+.dr .en{color:var(--mute);font-size:13px;direction:ltr;text-align:right}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.times span{background:var(--bg);border-radius:8px;padding:2px 8px;font-size:14px;direction:ltr}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.log{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto}
+.log li{padding:8px 4px;border-bottom:1px solid var(--line);direction:ltr;text-align:left;font-size:14px}
+.log li:first-child{font-weight:700}
+svg#chart{width:100%;height:150px;display:block}
+.sched{display:grid;gap:10px}
+.srow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srow b{width:110px}
+.srow input{width:110px;font-size:16px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.pri{background:var(--teal);color:#fff}
+.dng{background:var(--coral);color:#fff}
+.demo{display:flex;flex-wrap:wrap;gap:8px}
+.demo button{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;max-width:92vw;white-space:pre-line;display:none;z-index:9}
+</style>
+<main class="wrap">
+  <section>
+    <h2>علبة الدواء (4 خانات)</h2>
+    <div class="drawers" id="drawers"></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>وزن كوب الجرعة (مباشر)</h2>
+      <svg id="chart" role="img" aria-label="رسم وزن كوب الجرعة"></svg>
+      <p class="note" id="deltaTxt">أقصى تغير في الوزن أثناء التنبيه: 0 جم</p>
+    </section>
+    <section class="card">
+      <h2>آخر الأحداث</h2>
+      <ul class="log" id="log"><li>لا يوجد بعد</li></ul>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2>تعديل مواعيد الأدوية</h2>
+      <div class="sched" id="sched"></div>
+      <p class="note">بيتحفظ في ذاكرة الـ ESP32 ومابيضيعش لو الجهاز فصل.</p>
+    </section>
+    <section class="card">
+      <h2>لوحة التجربة (Demo)</h2>
+      <div class="demo">
+        <button data-cmd="dose 1">⏰ تنبيه دوا 1</button>
+        <button data-cmd="dose 2">⏰ تنبيه دوا 2</button>
+        <button data-cmd="dose 3">⏰ تنبيه دوا 3</button>
+        <button data-cmd="dose 4">⏰ تنبيه دوا 4</button>
+        <button data-cmd="scan-ok">🟢 كارت صح</button>
+        <button data-cmd="scan 0">🔴 كارت غلط</button>
+        <button data-cmd="confirm">✔️ تأكيد</button>
+        <button data-cmd="silence">🔕 إسكات</button>
+      </div>
+      <p class="note">للعرض والمحاكاة فقط. على العلبة الحقيقية الكارت والتأكيد بيتعملوا من الجهاز نفسه.</p>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+let devId = 'smg-ss-4821';
+try { devId = localStorage.getItem('smgDev') || devId; } catch (e) {}
+$('devId').value = devId;
+
+let client = null, last = null, weights = [], schedBuilt = '', lastSeen = 0;
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 4000); }
+function setDot(id, on, txt) { $('d' + id).className = 'dot ' + (on ? 'on' : 'off'); $('t' + id).textContent = txt; }
+
+function connect() {
+  devId = $('devId').value.trim() || 'smg-ss-4821';
+  try { localStorage.setItem('smgDev', devId); } catch (e) {}
+  if (client) client.end(true);
+  if (typeof mqtt === 'undefined') { setDot('Broker', false, 'مكتبة MQTT لم تحمل'); return; }
+  const base = 'smg/' + devId + '/';
+  client = mqtt.connect(BROKER, { clientId: 'dash-' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 3000 });
+  client.on('connect', () => { setDot('Broker', true, 'متصل بالسيرفر'); client.subscribe(base + '#'); });
+  client.on('reconnect', () => setDot('Broker', false, 'إعادة اتصال…'));
+  client.on('offline', () => setDot('Broker', false, 'غير متصل'));
+  client.on('message', (topic, msg) => {
+    const t = topic.slice(base.length), s = msg.toString();
+    if (t === 'online') setDot('Dev', s === '1', s === '1' ? 'الجهاز أونلاين' : 'الجهاز أوفلاين');
+    else if (t === 'reply' && s !== 'OK') toast(s);
+    else if (t === 'state') { try { render(JSON.parse(s)); lastSeen = Date.now(); setDot('Dev', true, 'الجهاز أونلاين'); } catch (e) {} }
+  });
+}
+
+function send(cmd) {
+  if (!client || !client.connected) return toast('مش متصل بالسيرفر');
+  if (cmd === 'scan-ok') cmd = 'scan ' + ((last && last.active >= 0) ? last.active + 1 : 1);
+  client.publish('smg/' + devId + '/cmd', cmd);
+}
+
+const STATE_AR = { IDLE: 'في الانتظار', ALERT: 'ميعاد جرعة!', TAKEN: 'اتاخدت ✅', MISSED: 'فاتت ⚠️' };
+
+function render(d) {
+  last = d;
+  $('clock').textContent = d.time; $('date').textContent = d.date;
+  $('kTaken').textContent = d.taken; $('kMissed').textContent = d.missed; $('kWrong').textContent = d.wrong;
+  $('kComp').textContent = d.compliance + '%';
+  $('kWeight').textContent = Number(d.weight).toFixed(1) + ' g';
+  $('kRssi').textContent = d.rssi ? d.rssi + ' dBm' : '—';
+  $('deltaTxt').textContent = 'أقصى تغير في الوزن أثناء التنبيه: ' + d.delta + ' جم';
+  const b = $('badge'); b.textContent = STATE_AR[d.state] || d.state; b.className = 'badge ' + d.state;
+  const m = d.meds[d.active];
+  if (d.state === 'IDLE') {
+    const nx = d.meds[d.next.i];
+    $('nowTitle').textContent = nx ? 'الجرعة الجاية ' + d.next.t : 'مفيش مواعيد';
+    $('nowSub').textContent = nx ? nx.ar + ' · ' + nx.dose + ' · الخانة ' + (d.next.i + 1) : '';
+  } else if (m) {
+    $('nowTitle').textContent = m.ar;
+    $('nowSub').textContent = m.n + ' · ' + m.type + ' · ' + m.dose + ' · الخانة ' + (d.active + 1) +
+      (d.state === 'MISSED' ? ' · تم إبلاغ الأهل على تليجرام' : '');
+  }
+  $('alertBox').hidden = d.state !== 'ALERT';
+  $('s1').classList.toggle('done', d.card); $('s2').classList.toggle('done', d.opened);
+  $('timeBar').style.width = (d.timeout ? 100 * d.left / d.timeout : 0) + '%';
+  $('leftTxt').textContent = 'متبقي ' + Math.floor(d.left / 60) + ':' + String(d.left % 60).padStart(2, '0') + (d.silenced ? ' · البازر ساكت' : '');
+
+  $('drawers').innerHTML = d.meds.map((x, i) => `
+    <div class="dr ${d.drawers[i] ? 'open' : ''} ${d.state === 'ALERT' && d.active === i ? 'active' : ''}">
+      <span class="num">#${i + 1}</span>
+      <div class="lid">${d.drawers[i] ? 'مفتوحة' : 'مقفولة'}</div>
+      <h3>${esc(x.ar)}</h3><div class="en">${esc(x.n)} · ${esc(x.dose)}</div>
+      <div class="times">${x.times.map(t => `<span>${esc(t)}</span>`).join('') || '<span>—</span>'}</div>
+    </div>`).join('');
+
+  $('log').innerHTML = d.log.length ? d.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('') : '<li>لا يوجد بعد</li>';
+
+  weights.push(Number(d.weight) || 0); if (weights.length > 60) weights.shift();
+  drawChart();
+
+  const key = JSON.stringify(d.meds.map(x => x.times));
+  if (key !== schedBuilt && !document.activeElement.closest?.('#sched')) { schedBuilt = key; buildSched(d.meds); }
+}
+
+function buildSched(meds) {
+  $('sched').innerHTML = meds.map((x, i) => `
+    <div class="srow"><b>${i + 1}) ${esc(x.ar)}</b>
+      ${[0, 1, 2].map(s => `<input type="time" id="t${i}_${s}" value="${esc(x.times[s] || '')}" aria-label="ميعاد ${s + 1}">`).join('')}
+      <button class="pri" data-save="${i}">حفظ</button>
+    </div>`).join('');
+}
+
+$('sched').addEventListener('click', e => {
+  const i = e.target.dataset.save; if (i === undefined) return;
+  const old = last ? last.meds[i].times : [];
+  [0, 1, 2].forEach(s => {
+    const v = $('t' + i + '_' + s).value;
+    if (v && v !== old[s]) send(`set ${+i + 1} ${v} ${s + 1}`);
+    else if (!v && old[s]) send(`off ${+i + 1} ${s + 1}`);
+  });
+  toast('تم إرسال المواعيد للجهاز');
+});
+
+function drawChart() {
+  const svg = $('chart'), w = svg.clientWidth || 300, h = 150, p = 24;
+  const max = Math.max(1, ...weights), min = Math.min(0, ...weights);
+  const x = i => p + (w - 2 * p) * i / Math.max(1, 59), y = v => h - p - (h - 2 * p) * (v - min) / (max - min || 1);
+  const pts = weights.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = `<line x1="${p}" y1="${h - p}" x2="${w - p}" y2="${h - p}" stroke="var(--line)"/>
+    <polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="3" stroke-linejoin="round"/>
+    <text x="${w - p}" y="16" text-anchor="end" fill="var(--mute)" font-size="13">${max.toFixed(1)} g</text>
+    <text x="${w - p}" y="${h - 6}" text-anchor="end" fill="var(--mute)" font-size="13">آخر 60 ثانية</text>`;
+}
+
+document.addEventListener('click', e => { const c = e.target.closest('[data-cmd]'); if (c) send(c.dataset.cmd); });
+$('btnConn').addEventListener('click', connect);
+// device is online as long as fresh data keeps arriving
+setInterval(() => { if (lastSeen && Date.now() - lastSeen > 20000) setDot('Dev', false, 'الجهاز مش بيرد'); }, 3000);
+// coming back to the tab: reconnect at once instead of waiting
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && client && !client.connected) client.reconnect();
+});
+connect();
+}
+</script>
+</body>
+</html>
