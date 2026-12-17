@@ -1,3 +1,191 @@
+mo33stafa5-oss
+-Smart-Medicine-Guardian
+Repository navigation
+Code
+Issues
+Pull requests
+Agents
+Actions
+Projects
+Wiki
+Security and quality
+Insights
+Settings
+Files
+Go to file
+t
+T
+index.html
+-Smart-Medicine-Guardian
+/
+index.html
+in
+main
+
+Edit
+
+Preview
+Indent mode
+
+Spaces
+Indent size
+
+2
+Line wrap mode
+
+No wrap
+Editing index.html file contents
+Loading editor
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -148,158 +336,4 @@ svg#chart{width:100%;height:150px;display:block}
       <p class="note" id="deltaTxt">أقصى تغير في الوزن أثناء التنبيه: 0 جم</p>
     </section>
     <section class="card">
-      <h2>آخر الأحداث</h2>
-      <ul class="log" id="log"><li>لا يوجد بعد</li></ul>
-    </section>
-  </div>
-
-  <div class="two">
-    <section class="card">
-      <h2>تعديل مواعيد الأدوية</h2>
-      <div class="sched" id="sched"></div>
-      <p class="note">بيتحفظ في ذاكرة الـ ESP32 ومابيضيعش لو الجهاز فصل.</p>
-    </section>
-    <section class="card">
-      <h2>لوحة التجربة (Demo)</h2>
-      <div class="demo">
-        <button data-cmd="dose 1">⏰ تنبيه دوا 1</button>
-        <button data-cmd="dose 2">⏰ تنبيه دوا 2</button>
-        <button data-cmd="dose 3">⏰ تنبيه دوا 3</button>
-        <button data-cmd="dose 4">⏰ تنبيه دوا 4</button>
-        <button data-cmd="scan-ok">🟢 كارت صح</button>
-        <button data-cmd="scan 0">🔴 كارت غلط</button>
-        <button data-cmd="confirm">✔️ تأكيد</button>
-        <button data-cmd="silence">🔕 إسكات</button>
-      </div>
-      <p class="note">للعرض والمحاكاة فقط. على العلبة الحقيقية الكارت والتأكيد بيتعملوا من الجهاز نفسه.</p>
-    </section>
-  </div>
-</main>
-<div id="toast" role="status"></div>
-
-<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
-let devId = 'smg-ss-4821';
-try { devId = localStorage.getItem('smgDev') || devId; } catch (e) {}
-$('devId').value = devId;
-
-let client = null, last = null, weights = [], schedBuilt = '', lastSeen = 0;
-
-function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 4000); }
-function setDot(id, on, txt) { $('d' + id).className = 'dot ' + (on ? 'on' : 'off'); $('t' + id).textContent = txt; }
-
-function connect() {
-  devId = $('devId').value.trim() || 'smg-ss-4821';
-  try { localStorage.setItem('smgDev', devId); } catch (e) {}
-  if (client) client.end(true);
-  if (typeof mqtt === 'undefined') { setDot('Broker', false, 'مكتبة MQTT لم تحمل'); return; }
-  const base = 'smg/' + devId + '/';
-  client = mqtt.connect(BROKER, { clientId: 'dash-' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 3000 });
-  client.on('connect', () => { setDot('Broker', true, 'متصل بالسيرفر'); client.subscribe(base + '#'); });
-  client.on('reconnect', () => setDot('Broker', false, 'إعادة اتصال…'));
-  client.on('offline', () => setDot('Broker', false, 'غير متصل'));
-  client.on('message', (topic, msg) => {
-    const t = topic.slice(base.length), s = msg.toString();
-    if (t === 'online') setDot('Dev', s === '1', s === '1' ? 'الجهاز أونلاين' : 'الجهاز أوفلاين');
-    else if (t === 'reply' && s !== 'OK') toast(s);
-    else if (t === 'state') { try { render(JSON.parse(s)); lastSeen = Date.now(); setDot('Dev', true, 'الجهاز أونلاين'); } catch (e) {} }
-  });
-}
-
-function send(cmd) {
-  if (!client || !client.connected) return toast('مش متصل بالسيرفر');
-  if (cmd === 'scan-ok') cmd = 'scan ' + ((last && last.active >= 0) ? last.active + 1 : 1);
-  client.publish('smg/' + devId + '/cmd', cmd);
-}
-
-const STATE_AR = { IDLE: 'في الانتظار', ALERT: 'ميعاد جرعة!', TAKEN: 'اتاخدت ✅', MISSED: 'فاتت ⚠️' };
-
-function render(d) {
-  last = d;
-  $('clock').textContent = d.time; $('date').textContent = d.date;
-  $('kTaken').textContent = d.taken; $('kMissed').textContent = d.missed; $('kWrong').textContent = d.wrong;
-  $('kComp').textContent = d.compliance + '%';
-  $('kWeight').textContent = Number(d.weight).toFixed(1) + ' g';
-  $('kRssi').textContent = d.rssi ? d.rssi + ' dBm' : '—';
-  $('deltaTxt').textContent = 'أقصى تغير في الوزن أثناء التنبيه: ' + d.delta + ' جم';
-  const b = $('badge'); b.textContent = STATE_AR[d.state] || d.state; b.className = 'badge ' + d.state;
-  const m = d.meds[d.active];
-  if (d.state === 'IDLE') {
-    const nx = d.meds[d.next.i];
-    $('nowTitle').textContent = nx ? 'الجرعة الجاية ' + d.next.t : 'مفيش مواعيد';
-    $('nowSub').textContent = nx ? nx.ar + ' · ' + nx.dose + ' · الخانة ' + (d.next.i + 1) : '';
-  } else if (m) {
-    $('nowTitle').textContent = m.ar;
-    $('nowSub').textContent = m.n + ' · ' + m.type + ' · ' + m.dose + ' · الخانة ' + (d.active + 1) +
-      (d.state === 'MISSED' ? ' · تم إبلاغ الأهل على تليجرام' : '');
-  }
-  $('alertBox').hidden = d.state !== 'ALERT';
-  $('s1').classList.toggle('done', d.card); $('s2').classList.toggle('done', d.opened);
-  $('timeBar').style.width = (d.timeout ? 100 * d.left / d.timeout : 0) + '%';
-  $('leftTxt').textContent = 'متبقي ' + Math.floor(d.left / 60) + ':' + String(d.left % 60).padStart(2, '0') + (d.silenced ? ' · البازر ساكت' : '');
-
-  $('drawers').innerHTML = d.meds.map((x, i) => `
-    <div class="dr ${d.drawers[i] ? 'open' : ''} ${d.state === 'ALERT' && d.active === i ? 'active' : ''}">
-      <span class="num">#${i + 1}</span>
-      <div class="lid">${d.drawers[i] ? 'مفتوحة' : 'مقفولة'}</div>
-      <h3>${esc(x.ar)}</h3><div class="en">${esc(x.n)} · ${esc(x.dose)}</div>
-      <div class="times">${x.times.map(t => `<span>${esc(t)}</span>`).join('') || '<span>—</span>'}</div>
-    </div>`).join('');
-
-  $('log').innerHTML = d.log.length ? d.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('') : '<li>لا يوجد بعد</li>';
-
-  weights.push(Number(d.weight) || 0); if (weights.length > 60) weights.shift();
-  drawChart();
-
-  const key = JSON.stringify(d.meds.map(x => x.times));
-  if (key !== schedBuilt && !document.activeElement.closest?.('#sched')) { schedBuilt = key; buildSched(d.meds); }
-}
-
-function buildSched(meds) {
-  $('sched').innerHTML = meds.map((x, i) => `
-    <div class="srow"><b>${i + 1}) ${esc(x.ar)}</b>
-      ${[0, 1, 2].map(s => `<input type="time" id="t${i}_${s}" value="${esc(x.times[s] || '')}" aria-label="ميعاد ${s + 1}">`).join('')}
-      <button class="pri" data-save="${i}">حفظ</button>
-    </div>`).join('');
-}
-
-$('sched').addEventListener('click', e => {
-  const i = e.target.dataset.save; if (i === undefined) return;
-  const old = last ? last.meds[i].times : [];
-  [0, 1, 2].forEach(s => {
-    const v = $('t' + i + '_' + s).value;
-    if (v && v !== old[s]) send(`set ${+i + 1} ${v} ${s + 1}`);
-    else if (!v && old[s]) send(`off ${+i + 1} ${s + 1}`);
-  });
-  toast('تم إرسال المواعيد للجهاز');
-});
-
-function drawChart() {
-  const svg = $('chart'), w = svg.clientWidth || 300, h = 150, p = 24;
-  const max = Math.max(1, ...weights), min = Math.min(0, ...weights);
-  const x = i => p + (w - 2 * p) * i / Math.max(1, 59), y = v => h - p - (h - 2 * p) * (v - min) / (max - min || 1);
-  const pts = weights.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<line x1="${p}" y1="${h - p}" x2="${w - p}" y2="${h - p}" stroke="var(--line)"/>
-    <polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="3" stroke-linejoin="round"/>
-    <text x="${w - p}" y="16" text-anchor="end" fill="var(--mute)" font-size="13">${max.toFixed(1)} g</text>
-    <text x="${w - p}" y="${h - 6}" text-anchor="end" fill="var(--mute)" font-size="13">آخر 60 ثانية</text>`;
-}
-
-document.addEventListener('click', e => { const c = e.target.closest('[data-cmd]'); if (c) send(c.dataset.cmd); });
-$('btnConn').addEventListener('click', connect);
-// device is online as long as fresh data keeps arriving
-setInterval(() => { if (lastSeen && Date.now() - lastSeen > 20000) setDot('Dev', false, 'الجهاز مش بيرد'); }, 3000);
-// coming back to the tab: reconnect at once instead of waiting
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && client && !client.connected) client.reconnect();
-});
-connect();
-}
-</script>
-</body>
-</html>
+Use Control + Shift + m to toggle the tab key moving focus. Alternatively, use esc then tab to move to the next interactive element on the page.
