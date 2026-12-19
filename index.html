@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -45,18 +46,20 @@ tbody tr{animation:rise .5s both}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes wiggle{25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
 @keyframes glow{50%{box-shadow:0 0 26px #f8717199}}
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <header><svg viewBox="0 0 24 24"><path d="M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7Z"/><path d="m8.5 8.5 7 7"/></svg><h1>علبة الدواء الذكية</h1></header>
 <div id="state" class="box"></div>
+
 <form id="login" class="box" hidden>
 <label>الإيميل<input id="email" type="email" required></label>
 <label>الباسورد<input id="password" type="password" required></label>
 <button>دخول</button>
 </form>
+
 <div id="app" hidden>
 <div class="stats">
 <div class="box stat" style="color:#5eead4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><small>الجرعة الجاية</small><b id="next">--</b></div></div>
@@ -68,14 +71,15 @@ tbody tr{animation:rise .5s both}
 <table><thead><tr><th>الوقت</th><th>القسم</th><th>الدوا</th><th>الحالة</th></tr></thead><tbody id="log"></tbody></table></div>
 </div>
 </main>
+
 <script type="module">
-// Paste your Firebase config here. While apiKey is empty the page runs in demo mode.
+// Firebase Configuration
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyCaAZNyIYcGxQto2irh6PZs-RTk3zuYvSs",
+  authDomain: "smart-medicine-box-8f658.firebaseapp.com",
+  databaseURL: "https://smart-medicine-box-8f658-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "smart-medicine-box-8f658",
+  appId: "1:722031272428:web:718ff53b66d6e0101a20c9"
 };
 
 const $ = id => document.getElementById(id);
@@ -114,7 +118,7 @@ function showMeds(meds) {
     f.classList.toggle("empty", m.pills === 0);
     f.querySelector(".bar i").style.width = Math.min(100, (m.pills || 0) / 20 * 100) + "%";
     times[n] = m.pills > 0 ? m.time : "";
-    if (f.dataset.dirty) continue;          // do not erase what the user is typing
+    if (f.dataset.dirty) continue;
     el.med.value = m.name || "";
     el.time.value = m.time || "";
     el.pills.value = m.pills ?? 0;
@@ -151,49 +155,62 @@ function showNext() {
 }
 setInterval(showNext, 15000);
 
-if (!firebaseConfig.apiKey) {
-  const demo = {
-    s1: { name: "Med A", time: "09:00", pills: 5 }, s2: { name: "Med B", time: "14:00", pills: 3 },
-    s3: { name: "Med C", time: "18:00", pills: 8 }, s4: { name: "Med D", time: "22:00", pills: 0 }
-  };
-  saveMed = async (id, data) => { demo[id] = data; showMeds(demo); showNext(); };
-  $("state").textContent = "وضع تجريبي: البيانات دي مش من الجهاز";
-  $("app").hidden = false;
-  showMeds(demo);
-  showLog({ a: { when: "2026-12-16 09:01", section: 1, name: "Med A", result: "TAKEN" } });
-} else {
-  const V = "https://www.gstatic.com/firebasejs/10.12.2/";
-  const { initializeApp } = await import(V + "firebase-app.js");
-  const { getAuth, signInWithEmailAndPassword, onAuthStateChanged } = await import(V + "firebase-auth.js");
-  const { getDatabase, ref, update, onValue, query, limitToLast } = await import(V + "firebase-database.js");
+const V = "https://www.gstatic.com/firebasejs/10.12.2/";
+const { initializeApp } = await import(V + "firebase-app.js");
+const { getAuth, signInWithEmailAndPassword, onAuthStateChanged } = await import(V + "firebase-auth.js");
+const { getDatabase, ref, update, onValue, query, limitToLast } = await import(V + "firebase-database.js");
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app), db = getDatabase(app);
-  saveMed = (id, data) => update(ref(db, "box/meds/" + id), data);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
 
-  $("login").addEventListener("submit", async e => {
-    e.preventDefault();
-    try { await signInWithEmailAndPassword(auth, $("email").value, $("password").value); }
-    catch (err) { $("state").textContent = "الدخول فشل: " + err.code; }
-  });
+saveMed = (id, data) => update(ref(db, "box/meds/" + id), data);
 
-  let watching = false, lastSeen = 0;
-  const fail = err => $("state").textContent = "مفيش صلاحية: " + err.message;
-  const online = () => $("state").textContent =
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value, $("password").value);
+  } catch (err) {
+    $("state").textContent = "الدخول فشل: " + err.code;
+  }
+});
+
+let watching = false, lastSeen = 0;
+
+const fail = err => {
+  $("state").textContent = "مفيش صلاحية: " + err.message;
+};
+
+const online = () => {
+  $("state").textContent =
     Date.now() - lastSeen < 60000 ? "🟢 الجهاز متصل" : "🔴 الجهاز مش متصل";
+};
 
-  onAuthStateChanged(auth, user => {
-    $("login").hidden = !!user;
-    $("app").hidden = !user;
-    $("state").textContent = user ? "بيحمّل..." : "سجل دخول";
-    if (!user || watching) return;
-    watching = true;
-    onValue(ref(db, "box/meds"), s => { showMeds(s.val()); showNext(); }, fail);
-    onValue(query(ref(db, "box/log"), limitToLast(30)), s => showLog(s.val()), fail);
-    onValue(ref(db, "box/device/lastSeen"), s => { lastSeen = s.val() || 0; online(); }, fail);
-    setInterval(online, 10000);
-  });
-}
+onAuthStateChanged(auth, user => {
+  $("login").hidden = !!user;
+  $("app").hidden = !user;
+  $("state").textContent = user ? "بيحمّل..." : "سجل دخول";
+
+  if (!user || watching) return;
+
+  watching = true;
+
+  onValue(ref(db, "box/meds"), s => {
+    showMeds(s.val());
+    showNext();
+  }, fail);
+
+  onValue(query(ref(db, "box/log"), limitToLast(30)), s => {
+    showLog(s.val());
+  }, fail);
+
+  onValue(ref(db, "box/device/lastSeen"), s => {
+    lastSeen = s.val() || 0;
+    online();
+  }, fail);
+
+  setInterval(online, 10000);
+});
 </script>
 </body>
 </html>
